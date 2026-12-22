@@ -16,14 +16,15 @@ A Telegram Mini App for tracking gym workouts: blocks of 12 workouts rotating ac
 
 ## Current state
 
-Stage 0 (infrastructure) — the code is a hello-world skeleton, not an implementation:
+Stages 1–3 of §10 (workouts, weights, charts and polish) are implemented. Stage 4 (CSV export, Firestore backup, local emulators) is not started.
 
-- `functions/src/index.ts` — a single `api` function returning `{ ok, ts, hasInitData }`, with no signature check and no database access. initData verification, actions and `domain/` are stage 1.
-- `web/src/App.tsx` — a debug page (prints `user.id`, `themeParams.bg_color`, the `/api` response). None of the screens from §8 exist yet.
-- The Firestore SDK is not wired into the client yet (`web/package.json` only has react), and none of the §4 collections exist in the database.
-- There is no test runner. Stage 1 calls for unit tests of `domain/rotation.ts` and `auth.ts`; the runner gets picked when those appear.
+- `functions/src/index.ts` — the `api` function: initData check, owner gate, then dispatch by `action`. Payloads are validated with zod (`schemas.ts`); each action lives in its own file in `actions/`; pure logic with unit tests is in `domain/` (`rotation`, `groups`, `weights`).
+- `functions/src/scripts/` — one-off scripts: `bootstrap-config` (creates `config/main`, which `addWorkout` requires) and `import-history`.
+- `web/src/App.tsx` — app shell. There is no router: the active tab and nested screens are React state. Screens are in `screens/`: `Workouts`, `Weights`, `Exercise`, `GroupOrder`.
+- `web/src/firebase.ts` — all Firestore reads (one-off fetches, no realtime subscriptions). `web/src/api.ts` — `postApi`, the only path for writes.
+- Tests (Vitest) exist only in `functions`; `web` has no test runner.
 
-Use the checklists in §10 of the plan to see what is already done.
+Detailed per-stage plans are in `spec/stage-*.md`; use the checklists in §10 of the plan to see what is already done.
 
 ## Commands
 
@@ -36,6 +37,7 @@ npm --prefix web run lint       # oxlint
 # functions
 npm --prefix functions run build        # tsc → functions/lib
 npm --prefix functions run build:watch
+npm --prefix functions run test         # vitest run
 npm --prefix functions run serve        # build + functions-only emulator
 npm --prefix functions run logs
 
