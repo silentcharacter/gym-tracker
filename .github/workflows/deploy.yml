@@ -1,0 +1,70 @@
+# Deploys to Firebase on every push to main. One-time setup: spec/ci-deploy.md
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "spec/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # exchanged for short-lived Google credentials
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: gym-tracker-tg
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check repository variables
+        env:
+          OWNER_TELEGRAM_ID: ${{ vars.OWNER_TELEGRAM_ID }}
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          for name in OWNER_TELEGRAM_ID GCP_WIF_PROVIDER GCP_SERVICE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository variable $name is not set, see spec/ci-deploy.md"
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            functions/package-lock.json
+
+      - run: npm --prefix web ci
+      - run: npm --prefix functions ci
+      - run: npm --prefix web run lint
+      - run: npm --prefix functions run test
+
+      - name: Write functions params
+        env:
+          OWNER_TELEGRAM_ID: ${{ vars.OWNER_TELEGRAM_ID }}
+        run: echo "OWNER_TELEGRAM_ID=$OWNER_TELEGRAM_ID" > "functions/.env.$PROJECT_ID"
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      # Predeploy hooks in firebase.json build web and functions
+      - name: Deploy
+        run: >
+          npx --yes firebase-tools@16.0.1 deploy
+          --only firestore:rules,firestore:indexes,functions,hosting
+          --project "$PROJECT_ID" --non-interactive

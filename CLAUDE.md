@@ -45,6 +45,8 @@ npm --prefix functions run logs
 firebase deploy --only firestore:rules,firestore:indexes,functions,hosting --project gym-tracker-tg
 ```
 
+Pushing to `main` also deploys, via `.github/workflows/deploy.yml` (doc-only changes are skipped). Setup: [spec/ci-deploy.md](spec/ci-deploy.md).
+
 Project: `gym-tracker-tg`. Firestore and functions region: `asia-southeast1` (the database region can only be changed by recreating the database).
 
 ## Architecture

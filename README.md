@@ -105,3 +105,5 @@ firebase deploy --only firestore:rules,firestore:indexes,functions,hosting --pro
 ```
 
 The predeploy hooks in `firebase.json` build `web/` and `functions/` for you.
+
+Pushes to `main` deploy automatically through GitHub Actions; see [spec/ci-deploy.md](spec/ci-deploy.md) for the one-time setup.
