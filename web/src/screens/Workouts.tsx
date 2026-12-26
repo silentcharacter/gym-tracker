@@ -8,7 +8,7 @@ import { Toast } from "../components/Toast";
 import { nextGroupId } from "../domain";
 import { fetchConfig, fetchRecentWorkouts, fetchState } from "../firebase";
 import { notifyError, notifySuccess } from "../lib/haptics";
-import { formatShortDate } from "../lib/format";
+import { formatShortDate, todayInTimezone } from "../lib/format";
 import type { AppConfig, WorkoutDoc, WorkoutsState } from "../types";
 
 const LONG_PRESS_MS = 500;
@@ -51,6 +51,16 @@ export function Workouts({ isOwner, onOpenWeightsForGroup }: Props) {
     loadAll()
       .catch((err) => setError(String(err)))
       .finally(() => setLoading(false));
+  }, []);
+
+  // Telegram can keep the app open past midnight: re-render on return so "today" stays correct.
+  const [, refreshToday] = useState(0);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshToday((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
   const groupTitleById = useMemo(() => {
@@ -156,6 +166,12 @@ export function Workouts({ isOwner, onOpenWeightsForGroup }: Props) {
 
   const isLastWorkout = (w: WorkoutDoc) => w.seq === state.totalCount;
   const remaining = config.blockSize - state.countInBlock;
+  // Newest first, so this is the latest one if several workouts were logged today.
+  const today = todayInTimezone(config.timezone);
+  const todayWorkout = workouts.find((w) => w.date === today);
+  const groupCardTitle = todayWorkout
+    ? (groupTitleById.get(todayWorkout.groupId) ?? todayWorkout.groupId)
+    : nextGroupTitle;
 
   return (
     <div style={{ padding: 16, paddingBottom: 90, display: "flex", flexDirection: "column", gap: 16 }}>
@@ -178,10 +194,12 @@ export function Workouts({ isOwner, onOpenWeightsForGroup }: Props) {
         )}
       </div>
 
-      {nextGroupTitle && (
+      {groupCardTitle && (
         <div style={card()}>
-          <div style={{ color: "var(--hint)", fontSize: 13 }}>Следующая</div>
-          <strong style={{ fontSize: 18 }}>{nextGroupTitle}</strong>
+          <div style={{ color: "var(--hint)", fontSize: 13 }}>
+            {todayWorkout ? "Сегодня" : "Следующая"}
+          </div>
+          <strong style={{ fontSize: 18 }}>{groupCardTitle}</strong>
         </div>
       )}
 

@@ -15,3 +15,14 @@ export function formatShortDate(iso: string): string {
 export function formatWeight(weight: number): string {
   return String(weight).replace(".", ",");
 }
+
+/** Today as YYYY-MM-DD in the given time zone; mirrors the server helper in functions/src/firestore.ts. */
+export function todayInTimezone(timezone: string): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
