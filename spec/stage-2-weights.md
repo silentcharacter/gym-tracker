@@ -239,7 +239,8 @@ App.tsx                # + вложенный экран и selectedGroupId
 - Шапка: «Закрыть» слева, «Веса» по центру, `+` справа (только владелец) → `Modal` с полем
   «Название» → `postApi('addExercise', { name, groupId: selectedGroupId })`.
 - `GroupChips` по `config.groups`; активный чип залит `button_color`. Начальная группа —
-  `selectedGroupId` либо первая из `config.groups`.
+  `selectedGroupId`, иначе группа последней тренировки (`state.lastGroupId`), иначе первая из
+  `config.groups`. При переходе на «Веса» из другого таба `selectedGroupId` сбрасывается.
 - Список: `name`, под ним `formatShortDate(lastDate)` мелким, справа крупно `lastWeight` + «кг».
   Упражнения без записей — прочерк вместо веса. `archived === true` скрыты.
 - Тап по строке → `openExerciseId = exercise.id`.

@@ -4,7 +4,7 @@ import { EmptyState } from "../components/EmptyState";
 import { GroupChips } from "../components/GroupChips";
 import { Modal } from "../components/Modal";
 import { Skeleton } from "../components/Skeleton";
-import { fetchConfig, fetchExercises } from "../firebase";
+import { fetchConfig, fetchExercises, fetchState } from "../firebase";
 import { formatShortDate } from "../lib/format";
 import { notifyError, notifySuccess } from "../lib/haptics";
 import type { AppConfig, ExerciseDoc } from "../types";
@@ -18,6 +18,7 @@ interface Props {
 
 export function Weights({ isOwner, selectedGroupId, onSelectGroup, onOpenExercise }: Props) {
   const [config, setConfig] = useState<AppConfig | null>(null);
+  const [lastGroupId, setLastGroupId] = useState<string | null>(null);
   const [exercises, setExercises] = useState<ExerciseDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,8 +27,9 @@ export function Weights({ isOwner, selectedGroupId, onSelectGroup, onOpenExercis
   const [saving, setSaving] = useState(false);
 
   async function loadAll() {
-    const [cfg, ex] = await Promise.all([fetchConfig(), fetchExercises()]);
+    const [cfg, st, ex] = await Promise.all([fetchConfig(), fetchState(), fetchExercises()]);
     setConfig(cfg);
+    setLastGroupId(st?.lastGroupId ?? null);
     setExercises(ex);
   }
 
@@ -37,7 +39,9 @@ export function Weights({ isOwner, selectedGroupId, onSelectGroup, onOpenExercis
       .finally(() => setLoading(false));
   }, []);
 
-  const activeGroupId = selectedGroupId ?? config?.groups[0]?.id ?? null;
+  // Default to the last logged workout's group; it may have been removed from the config.
+  const defaultGroup = config?.groups.find((g) => g.id === lastGroupId) ?? config?.groups[0];
+  const activeGroupId = selectedGroupId ?? defaultGroup?.id ?? null;
 
   const groupExercises = useMemo(() => {
     return exercises

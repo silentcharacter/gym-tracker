@@ -29,6 +29,8 @@ function App() {
   function changeTab(next: Tab) {
     setOpenExerciseId(null); // §8: «Упражнение» — вложенный экран поверх «Весов», не отдельный таб
     setGroupOrderOpen(false);
+    // Entering "Веса" from another tab starts from the default group (last workout's).
+    if (next !== tab) setSelectedGroupId(null);
     setTab(next);
   }
 
