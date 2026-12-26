@@ -64,6 +64,10 @@ jobs:
 
       # Predeploy hooks in firebase.json build web and functions
       - name: Deploy
+        env:
+          # The CLI pre-checks actAs on the App Engine account, which 2nd gen functions
+          # do not use. Google still enforces the real permissions during the deploy.
+          FIREBASE_SKIP_INFORMATIONAL_IAM: "true"
         run: >
           npx --yes firebase-tools@16.0.1 deploy
           --only firestore:rules,firestore:indexes,functions,hosting
